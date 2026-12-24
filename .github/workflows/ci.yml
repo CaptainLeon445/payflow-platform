@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  dotnet:
+    name: .NET services
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: wallet_db
+          POSTGRES_USER: payflow
+          POSTGRES_PASSWORD: payflow_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U payflow"
+          --health-interval 5s --health-retries 10
+    env:
+      ConnectionStrings__WalletDb: Host=localhost;Port=5432;Database=wallet_db;Username=payflow;Password=payflow_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Find solution files
+        id: sln
+        run: |
+          files=$(find services -name '*.sln' | tr '\n' ' ')
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+      - name: Build and test
+        if: steps.sln.outputs.files != ''
+        run: |
+          for sln in ${{ steps.sln.outputs.files }}; do
+            dotnet restore "$sln"
+            dotnet build "$sln" --no-restore -c Release -warnaserror
+            dotnet test "$sln" --no-build -c Release --logger "console;verbosity=normal"
+          done
+      - name: No .NET solutions yet
+        if: steps.sln.outputs.files == ''
+        run: echo "No .sln files found yet. Skipping."
+
+  node:
+    name: Node services
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build and test
+        run: |
+          for dir in services/notification-service; do
+            if [ -f "$dir/package.json" ]; then
+              (cd "$dir" && npm ci && npm run lint --if-present && npm test --if-present)
+            else
+              echo "$dir has no package.json yet. Skipping."
+            fi
+          done

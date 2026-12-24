@@ -1,0 +1,62 @@
+name: payflow
+
+services:
+  wallet-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: wallet_db
+      POSTGRES_USER: payflow
+      POSTGRES_PASSWORD: payflow_local_only
+    ports: ["5433:5432"]
+    volumes: [wallet-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payflow -d wallet_db"]
+      interval: 5s
+      retries: 10
+
+  payments-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: payments_db
+      POSTGRES_USER: payflow
+      POSTGRES_PASSWORD: payflow_local_only
+    ports: ["5434:5432"]
+    volumes: [payments-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payflow -d payments_db"]
+      interval: 5s
+      retries: 10
+
+  notify-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: notify_db
+      POSTGRES_USER: payflow
+      POSTGRES_PASSWORD: payflow_local_only
+    ports: ["5435:5432"]
+    volumes: [notify-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payflow -d notify_db"]
+      interval: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  wallet-data:
+  payments-data:
+  notify-data:
