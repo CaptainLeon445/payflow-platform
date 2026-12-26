@@ -12,12 +12,12 @@ var connectionStringBuilder = new NpgsqlConnectionStringBuilder(baseConnectionSt
 {
   Password = builder.Configuration["WalletDatabase:Password"]
 };
-builder.Services.AddDbContextPool<WalletDBContext>(opt => 
+builder.Services.AddDbContextPool<WalletDbContext>(opt => 
     opt.UseNpgsql(connectionStringBuilder.ConnectionString));
 
 // Add services to the container.
 builder.Services.AddHealthChecks()
-.AddDbContextCheck<WalletDBContext>(
+.AddDbContextCheck<WalletDbContext>(
     name:"wallet-db",
     tags:["ready"]
 );
