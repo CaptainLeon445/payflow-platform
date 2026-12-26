@@ -23,10 +23,17 @@ jobs:
     env:
       ConnectionStrings__WalletDb: Host=localhost;Port=5432;Database=wallet_db;Username=payflow;Password=payflow_ci
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout (works with SHA-256 repos)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: git clone --depth 1 --branch "$REF" "https://x-access-token:${GH_TOKEN}@github.com/${REPO}" .
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: |
+            8.0.x
+            9.0.x
       - name: Find solution files
         id: sln
         run: |
@@ -48,7 +55,12 @@ jobs:
     name: Node services
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout (works with SHA-256 repos)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: git clone --depth 1 --branch "$REF" "https://x-access-token:${GH_TOKEN}@github.com/${REPO}" .
       - uses: actions/setup-node@v4
         with:
           node-version: 20
