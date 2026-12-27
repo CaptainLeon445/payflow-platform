@@ -40,7 +40,8 @@ Move money between wallets safely, as a real fintech does. That means three thin
 | Operation | Model | Why |
 |---|---|---|
 | Debit and credit inside one wallet_db | **Strong** (one ACID transaction) | A balance must never be wrong, even briefly. |
-| Reading your own balance after a transfer | **Strong** (read from the primary) | A user who just paid must see the new balance. |
+| Reading your own balance after a transfer | **Strong** (read from the primary, never the cache) | A user who just paid must see the new balance. |
+| Balance shown to others, dashboards | **Eventual**, at most 5 s stale (gateway cache) | Cheap reads; a few seconds of lag is acceptable. |
 | A payment moving from `pending` to `completed` across services | **Eventual** (saga) | It spans two databases, so no single transaction can cover it. |
 | Notifications, reporting | **Eventual** (events) | A late email is fine. A blocked transfer is not. |
 
@@ -59,6 +60,12 @@ Every transfer writes one `journal_entry` with at least two `ledger_lines`, whic
 
 A wallet's balance is the sum of its ledger lines. We also keep a cached `balance` column, updated in the same transaction, with row locking (`SELECT ... FOR UPDATE`) so two concurrent transfers can't overspend.
 
+**Lock order.** A transfer locks both wallets in ascending ID order, whichever is the payer. Otherwise A→B and B→A running together could each hold one lock and wait for the other (a deadlock). PostgreSQL errors `40P01` (deadlock) and `40001` (serialization failure) are retried up to 3 times with backoff.
+
+**Holds.** Reserved money lives in a `reservations` table: `id, wallet_id, amount, status (reserved | committed | released), expires_at`. A wallet's **available** balance is its balance minus active holds. A reservation is checked against the available balance, under the same row lock, so two payments can't reserve the same money. `committed` and `released` are final: a release after a commit is rejected, and the reverse too.
+
+**How money first enters.** Every journal entry sums to zero, so money can't appear from nowhere. Deposits post against a **funding (settlement) account** that represents money held at the bank or payment provider: funding −X, wallet +X. That account is allowed to go negative, and its balance always equals minus the total held in customer wallets, which makes reconciliation a single query.
+
 Amounts are stored as **integers in minor units** (kobo), never as floats.
 
 ### 4.2 Idempotency keys
@@ -68,6 +75,10 @@ Clients send an `Idempotency-Key` header on every POST that moves money. The ser
 - Same key, same body: return the stored response without processing it again.
 - Same key, different body: `422 Unprocessable Entity`.
 - Key still in progress: `409 Conflict`.
+
+**No stuck keys.** In wallet-service, the key, the ledger change and the stored response are written in **one database transaction**. If the process crashes, all three roll back together, so the client's retry starts fresh. Where the work can't share a transaction (a call to another service), an `in_progress` key older than 60 seconds can be taken over by the next retry.
+
+**Scope and lifetime.** A key is unique per client and endpoint, `(client_id, endpoint, key)`, and is kept for 24 hours.
 
 ### 4.3 Transactional outbox
 
@@ -83,16 +94,21 @@ PaymentRequested → ReserveFunds (wallet) → FundsReserved → CommitTransfer 
 
 Each step has a compensating action. The saga state is stored in `payments_db`, so it survives restarts.
 
+**A timeout means "unknown", not "failed".** If `CommitTransfer` times out, the commit may have happened and only the reply was lost. Before failing a payment, the saga asks wallet-service for the reservation's status (`GET /reservations/{id}`) and acts on the answer: committed means the payment completes, released or reserved means it can be released. wallet-service owns the reservation state, so it rejects a release after a commit.
+
+**Late and replayed replies.** Every saga handler first checks the saga's current state. A reply that no longer applies, such as `FundsReserved` arriving after the saga already timed out and released, is logged, counted and ignored. If the funds are still held, the saga releases them.
+
 ### 4.5 Retries and dead letters
 
 - HTTP calls: retry with exponential backoff and jitter (Polly), only for idempotent requests, plus a circuit breaker.
 - Consumers: 3 attempts, then the message goes to a dead-letter queue (`payflow.dlq`), where it can be inspected and replayed.
+- A non-empty DLQ raises an alert (a metric with an alert rule, on day 5). Replays go back through the normal handlers, so the saga state checks above apply.
 
 ### 4.6 Edge concerns (api-gateway)
 
 - JWT validation at the gateway. Services also check the scopes they need.
 - Rate limiting per client in Redis (token bucket).
-- Read-through cache for balance lookups, with a short TTL, invalidated by `TransferCompleted` events.
+- Read-through cache for balance lookups by **other** parties, with a 5-second TTL and invalidation on `transfer.completed` events. A user's own balance is never served from the cache (see section 3).
 
 ### 4.7 Observability
 
