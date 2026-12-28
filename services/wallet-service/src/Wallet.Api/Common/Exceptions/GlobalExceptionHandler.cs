@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Wallet.Api.Common.Models;
-using Wallet.Api.Middleware;
+using Wallet.Api.Common.Infrastructure;
 
 namespace Wallet.Api.Common.Exceptions;
 
@@ -55,7 +55,7 @@ public sealed class GlobalExceptionHandler(
 
         httpContext.Response.StatusCode = statusCode;
 
-        var payload = ApiResponse<object>.Fail(errorCode, message, correlationId: correlationId);
+        var payload = ApiResponse<object>.Fail(errorCode, message, CorrelationId: correlationId);
         await httpContext.Response.WriteAsJsonAsync(payload, cancellationToken);
 
         return true;

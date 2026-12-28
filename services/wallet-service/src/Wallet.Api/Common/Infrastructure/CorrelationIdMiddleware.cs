@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Primitives;
 
-namespace WalletApi.Common.Infrastructure;
+namespace Wallet.Api.Common.Infrastructure;
 
 public sealed class CorrelationIdMiddleware(RequestDelegate next, ILogger<CorrelationIdMiddleware> logger)
 {

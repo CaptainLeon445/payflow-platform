@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-
+using Microsoft.AspNetCore.Mvc;
 
 using Wallet.Api.Common.Persistence;
-using WalletApi.Common.Infrastructure;
+using Wallet.Api.Common.Infrastructure;
+using Wallet.Api.Common.Exceptions;
+using Wallet.Api.Common.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 var baseConnectionString = builder.Configuration.GetConnectionString("WalletDatabase");
@@ -39,10 +41,10 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
                 kvp => kvp.Value!.Errors.Select(e => e.ErrorMessage).ToArray());
 
         var payload = ApiResponse<object>.Fail(
-            code: "VALIDATION_ERROR",
-            message: "One or more validation errors occurred.",
-            details: errors,
-            correlationId: correlationId);
+            Code: "VALIDATION_ERROR",
+            Message: "One or more validation errors occurred.",
+            Details: errors,
+            CorrelationId: correlationId);
 
         return new BadRequestObjectResult(payload);
     };
