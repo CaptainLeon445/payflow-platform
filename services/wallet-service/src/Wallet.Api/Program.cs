@@ -7,6 +7,8 @@ using Wallet.Api.Common.Persistence;
 using Wallet.Api.Common.Infrastructure;
 using Wallet.Api.Common.Exceptions;
 using Wallet.Api.Common.Models;
+using Wallet.Api.Features.Wallets.Interfaces;
+using Wallet.Api.Features.Wallets.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 var baseConnectionString = builder.Configuration.GetConnectionString("WalletDatabase");
@@ -28,6 +30,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 builder.Services.AddControllers();
+builder.Services.AddScoped<IWalletService, WalletService>();
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.InvalidModelStateResponseFactory = context =>

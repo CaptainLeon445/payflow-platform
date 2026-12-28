@@ -17,7 +17,7 @@ public class WalletService: IWalletService
         _walletDbContext= walletDbContext;
         _logger=logger;
     }
-  public async Task<WalletDto> CreateWalletAsync(CreateWalletRequest request, CancellationToken ct)
+    public async Task<WalletDto> CreateWalletAsync(CreateWalletRequest request, CancellationToken ct)
     {
         var normalizedOwnerId= request.OwnerId.Trim();
         var exists= await _walletDbContext.Wallet.AnyAsync(e=>e.OwnerId==normalizedOwnerId && e.Currency == request.Currency);
