@@ -4,16 +4,25 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 
 using Wallet.Api.Common.Persistence;
-using WalletApi.Common.Infrastructure;
+using Wallet.Api.Common.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
-var baseConnectionString = builder.Configuration.GetConnectionString("WalletDatabase");
-var connectionStringBuilder = new NpgsqlConnectionStringBuilder(baseConnectionString)
+
+// Read configuration when the context is resolved, so overrides added by WebApplicationFactory are seen
+builder.Services.AddDbContextPool<WalletDBContext>((serviceProvider, options) =>
 {
-  Password = builder.Configuration["WalletDatabase:Password"]
-};
-builder.Services.AddDbContextPool<WalletDBContext>(opt => 
-    opt.UseNpgsql(connectionStringBuilder.ConnectionString));
+    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+    var connectionString = new NpgsqlConnectionStringBuilder(configuration.GetConnectionString("WalletDb"));
+
+    // Optional: lets local development keep only the password in user secrets
+    var password = configuration["WalletDb:Password"];
+    if (!string.IsNullOrEmpty(password))
+    {
+        connectionString.Password = password;
+    }
+
+    options.UseNpgsql(connectionString.ConnectionString);
+});
 
 // Add services to the container.
 builder.Services.AddHealthChecks()

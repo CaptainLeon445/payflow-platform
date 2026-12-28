@@ -3,7 +3,10 @@
 using System.Net;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Wallet.Api.Common.Persistence;
 
 public class HealthAndCorrelationTests : IClassFixture<WebApplicationFactory<Program>>
 {
@@ -53,6 +56,11 @@ public class HealthAndCorrelationTests : IClassFixture<WebApplicationFactory<Pro
     [Fact]
     public async Task GetHealthReady_WhenDatabaseUnreachable_Returns503()
     {
+        // Prove the override is in use, so a 503 can't come from the default connection string
+        using var scope = _factory.Services.CreateScope();
+        var connectionString = scope.ServiceProvider.GetRequiredService<WalletDBContext>().Database.GetConnectionString();
+        Assert.Contains("Port=59999", connectionString);
+
         var client = _factory.CreateClient();
 
         var response = await client.GetAsync("/health/ready");
