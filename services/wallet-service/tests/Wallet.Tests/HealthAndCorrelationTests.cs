@@ -3,7 +3,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 
 public class HealthAndCorrelationTests : IClassFixture<WebApplicationFactory<Program>>
 {
@@ -15,13 +14,10 @@ public class HealthAndCorrelationTests : IClassFixture<WebApplicationFactory<Pro
         _factory = factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
-            builder.ConfigureAppConfiguration((_, config) =>
-            {
-                config.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:WalletDb"] = "Host=127.0.0.1;Port=59999;Database=wallet_test;Username=postgres;Password=test;Timeout=1;Command Timeout=1"
-                });
-            });
+            // UseSetting, not ConfigureAppConfiguration: Program.cs reads the connection string before the host is built
+            builder.UseSetting(
+                "ConnectionStrings:WalletDatabase",
+                "Host=127.0.0.1;Port=59999;Database=wallet_test;Username=postgres;Timeout=1;Command Timeout=1");
         });
     }
 
