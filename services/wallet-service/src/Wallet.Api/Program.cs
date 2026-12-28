@@ -22,7 +22,31 @@ builder.Services.AddHealthChecks()
     tags:["ready"]
 );
 
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 builder.Services.AddControllers();
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var correlationId = context.HttpContext.Items[CorrelationIdMiddleware.HeaderName]?.ToString();
+
+        var errors = context.ModelState
+            .Where(x => x.Value?.Errors.Count > 0)
+            .ToDictionary(
+                kvp => kvp.Key,
+                kvp => kvp.Value!.Errors.Select(e => e.ErrorMessage).ToArray());
+
+        var payload = ApiResponse<object>.Fail(
+            code: "VALIDATION_ERROR",
+            message: "One or more validation errors occurred.",
+            details: errors,
+            correlationId: correlationId);
+
+        return new BadRequestObjectResult(payload);
+    };
+});
 
 builder.Services.AddOpenApi();
 
@@ -33,9 +57,10 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
-app.UseMiddleware<CorrelationIdMiddleware>();
-app.UseHttpsRedirection();
 
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseExceptionHandler();
+app.UseHttpsRedirection();
 app.UseAuthorization();
 
 // 200 OK while the process is up (runs no external dependency checks)
