@@ -26,9 +26,10 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<WalletEntity>(entity =>
         {
-         entity.ToTable("wallets", t=>t.HasCheckConstraint("CK_wallets_balance_non_negative", "\"Balance\" >= 0"));
+         entity.ToTable("wallets", t=>t.HasCheckConstraint("CK_wallets_balance_non_negative", "\"AccountType\" = 'System' OR \"Balance\" >= 0"));
          entity.HasKey(w=>w.Id);
-         entity.Property(w=>w.OwnerId).HasMaxLength(100).IsRequired(); 
+         entity.Property(w=>w.OwnerId).HasMaxLength(100); // null for system accounts 
+         entity.Property(w=>w.Currency).HasConversion<string>().HasMaxLength(3).IsRequired();
          entity.Property(w=>w.Holds).HasColumnType("bigint").IsRequired();   
          entity.Property(w=>w.AccountType).HasConversion<string>().IsRequired();  
          entity.Property(w=>w.SystemName).HasConversion<string>();   
@@ -135,6 +136,7 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 
       public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        EnforceJournalZeroSumInvariant();
         ApplyAuditTimestamps();
         return base.SaveChangesAsync(cancellationToken);
     }
