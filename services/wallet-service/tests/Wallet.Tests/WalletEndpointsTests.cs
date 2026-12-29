@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Wallet.Api.Common.Model.Enums;
 using Wallet.Api.Common.Persistence;
 
 public sealed class WalletEndpointsTests : IDisposable
@@ -91,6 +92,7 @@ public sealed class WalletEndpointsTests : IDisposable
     private async Task<int> CountWalletsAsync()
     {
         using var scope = _factory.Services.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<WalletDbContext>().Wallet.CountAsync();
+        return await scope.ServiceProvider.GetRequiredService<WalletDbContext>().Wallet
+            .CountAsync(w => w.AccountType == WalletAccountType.UserWallet);
     }
 }
