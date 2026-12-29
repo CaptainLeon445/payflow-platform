@@ -8,6 +8,7 @@ public sealed record WalletDto
     Guid Id,
     string OwnerId,
     long Balance,
+    long Available,
     CurrencyISOCode Currency,
     DateTime CreatedAt
 );

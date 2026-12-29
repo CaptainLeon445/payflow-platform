@@ -8,5 +8,6 @@ public class WalletEntity: BaseEntity
     public string? SystemName {get; set;}
     public CurrencyISOCode Currency {get; set;}= CurrencyISOCode.NGN;
     public long Balance {get; set;}
+    public long Holds {get; set;}
     public uint Version { get; set; }
 }

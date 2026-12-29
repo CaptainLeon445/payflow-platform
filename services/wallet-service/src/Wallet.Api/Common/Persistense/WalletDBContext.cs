@@ -28,8 +28,11 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
          entity.ToTable("wallets", t=>t.HasCheckConstraint("CK_wallets_balance_non_negative", "\"Balance\" >= 0"));
          entity.HasKey(w=>w.Id);
-         entity.Property(w=>w.OwnerId).HasMaxLength(100).IsRequired();   
-         entity.Property(w=>w.Currency).HasConversion<string>().HasMaxLength(3).IsRequired();   
+         entity.Property(w=>w.OwnerId).HasMaxLength(100).IsRequired(); 
+         entity.Property(w=>w.Holds).HasColumnType("bigint").IsRequired();   
+         entity.Property(w=>w.AccountType).HasConversion<string>().IsRequired();  
+         entity.Property(w=>w.SystemName).HasConversion<string>();   
+
          entity.HasIndex(w=>new {w.OwnerId, w.Currency}).IsUnique();   
          entity.Property(w=>w.Version).IsRowVersion(); 
          entity.Property(w => w.CreatedAt)

@@ -110,6 +110,6 @@ public class WalletService: IWalletService
 
      private WalletDto MapToDto(WalletEntity wallet)
     {
-        return new(wallet.Id, wallet.OwnerId, wallet.Balance, wallet.Currency, wallet.CreatedAt);
+        return new(wallet.Id, wallet.OwnerId, wallet.Balance, checked(wallet.Balance - wallet.Holds), wallet.Currency, wallet.CreatedAt);
     }
 }
