@@ -72,6 +72,15 @@ public class WalletService: IWalletService
                        FirstOrDefaultAsync(w => w.Id == WalletId && w.AccountType==WalletAccountType.UserWallet, ct)
             ??throw new WalletNotFoundException();
 
+            // Only an exact repeat of the original deposit is a safe retry
+            var isSameDeposit = existingEntry.Type == JournalEntryType.Deposit
+                && await _walletDbContext.LedgerLines.AnyAsync(l =>
+                    l.JournalEntryId == existingEntry.Id
+                    && l.WalletAccountId == WalletId
+                    && l.EntryDirection == JournalEntryDirection.Credit
+                    && l.Amount == Amount, ct);
+            if(!isSameDeposit) throw new DuplicateReferenceException();
+
             return MapToDto(wallet);
         }
 

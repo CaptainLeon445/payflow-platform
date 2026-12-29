@@ -15,6 +15,10 @@ public sealed class DuplicateWalletException():DomainException(
     errorCode:"DUPLICATE_WALLET",statusCode: StatusCodes.Status409Conflict, message: "Wallet exists"
 );
 
+public sealed class DuplicateReferenceException():DomainException(
+    errorCode:"DUPLICATE_REFERENCE",statusCode: StatusCodes.Status409Conflict, message: "Reference was already used for a different transaction."
+);
+
 public sealed class InsufficientFundsException()
     : DomainException(
         errorCode: "INSUFFICIENT_FUNDS",

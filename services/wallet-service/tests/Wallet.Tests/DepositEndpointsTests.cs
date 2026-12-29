@@ -93,6 +93,38 @@ public sealed class DepositEndpointsTests : IDisposable
     }
 
     [Fact]
+    public async Task Deposit_RepeatedWithSameReference_Returns200_AndDepositsOnce()
+    {
+        var walletId = await CreateWalletAsync("owner-1", "NGN");
+        (await DepositAsync(walletId, 5_000, "dep-1")).EnsureSuccessStatusCode();
+
+        var retry = await DepositAsync(walletId, 5_000, "dep-1");
+
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.Equal(5_000, await ReadBalanceAsync(retry));
+        await AssertFundingMirrorsWalletsAsync(
+            WalletDbContext.SystemFundingAccountIdInNGN, CurrencyISOCode.NGN, expectedWalletTotal: 5_000);
+    }
+
+    [Theory]
+    [InlineData(true, 5_000)] // different wallet
+    [InlineData(false, 7_000)] // different amount
+    public async Task Deposit_ReusingReferenceForDifferentDeposit_Returns409_AndMovesNothing(
+        bool useOtherWallet, long amount)
+    {
+        var walletId = await CreateWalletAsync("owner-1", "NGN");
+        var otherWalletId = await CreateWalletAsync("owner-2", "NGN");
+        (await DepositAsync(walletId, 5_000, "dep-1")).EnsureSuccessStatusCode();
+
+        var response = await DepositAsync(useOtherWallet ? otherWalletId : walletId, amount, "dep-1");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        await AssertErrorCodeAsync("DUPLICATE_REFERENCE", response);
+        await AssertFundingMirrorsWalletsAsync(
+            WalletDbContext.SystemFundingAccountIdInNGN, CurrencyISOCode.NGN, expectedWalletTotal: 5_000);
+    }
+
+    [Fact]
     public async Task FundingAccountBalance_EqualsMinusTotalOfAllWallets_PerCurrency()
     {
         var ngn1 = await CreateWalletAsync("owner-1", "NGN");
