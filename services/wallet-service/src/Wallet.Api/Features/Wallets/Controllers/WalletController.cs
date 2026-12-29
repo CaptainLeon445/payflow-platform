@@ -20,10 +20,17 @@ public sealed class WalletController(IWalletService walletService): BaseControll
 
 
     [HttpGet("{id:guid}")]
-
-    public async Task<ActionResult<ApiResponse<WalletDto>>> GetById(Guid Id, CancellationToken ct)
+    public async Task<ActionResult<ApiResponse<WalletDto>>> GetById([FromRoute] Guid id, CancellationToken ct)
     {
-        var response=await walletService.GetWalletAsync(Id, ct);
+        var response=await walletService.GetWalletAsync(id, ct);
+        return Success(response);
+    }
+
+    [HttpPost("{id:guid}/deposits")]
+    public async Task<ActionResult<ApiResponse<WalletDto>>> Deposit([FromRoute] Guid id, 
+    [FromBody] DepositRequest request, CancellationToken ct)
+    {
+        var response=await walletService.DepositToWalletAsync(id, request, ct);
         return Success(response);
     }
 }

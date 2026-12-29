@@ -19,10 +19,17 @@ public sealed class InsufficientFundsException()
     : DomainException(
         errorCode: "INSUFFICIENT_FUNDS",
         statusCode: StatusCodes.Status422UnprocessableEntity,
-        message: $"Wallet has insufficient funds.");
+        message: "Wallet has insufficient funds.");
 
 public sealed class InvalidAmountException()
     : DomainException(
         errorCode: "INVALID_AMOUNT",
         statusCode: StatusCodes.Status400BadRequest,
-        message: $"Amount  must be greater than zero.");
+        message: "Amount  must be greater than zero.");
+
+
+public sealed class UnbalancedJournalLedgerLinesEntryException()
+        : DomainException(
+        errorCode: "UNBALANCED_JOURNAL_LINES",
+        statusCode: StatusCodes.Status400BadRequest,
+        message: "The journal lines are not balanced.");
